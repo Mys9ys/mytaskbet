@@ -1,32 +1,33 @@
-# Корень public_html → сборка deploy/beget/www + FastAPI через Passenger.
+# FastAPI через Phusion Passenger + статика из deploy/beget/www
 
 PassengerEnabled On
+PassengerAppRoot /home/m/mys9ys9ka/mytaskbet.ru/public_html
+PassengerAppType wsgi
+PassengerStartupFile passenger_wsgi.py
 PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/public_html/venv/bin/python
+PassengerFriendlyErrorPages On
 
 DirectoryIndex index.html
 
 RewriteEngine On
 RewriteBase /
 
-# API / docs / health — в Passenger (не в SPA)
+# Не отдавать исходники Python как статику через rewrite
+RewriteRule ^(venv|fastapi_app|backend|deploy/beget/wheels)/ - [F,L]
+
 RewriteRule ^api(/|$) - [L]
 RewriteRule ^health/?$ - [L]
 RewriteRule ^docs(/|$) - [L]
 RewriteRule ^redoc(/|$) - [L]
 RewriteRule ^openapi\.json$ - [L]
-RewriteRule ^passenger_wsgi\.py$ - [L]
 RewriteRule ^\.well-known/ - [L]
 
-# Уже внутри www — не зацикливать
 RewriteRule ^deploy/beget/www/ - [L]
 
-# Файл из сборки
 RewriteCond %{DOCUMENT_ROOT}/deploy/beget/www%{REQUEST_URI} -f
 RewriteRule ^(.*)$ deploy/beget/www/$1 [L]
 
-# Папка из сборки
 RewriteCond %{DOCUMENT_ROOT}/deploy/beget/www%{REQUEST_URI} -d
 RewriteRule ^(.*)$ deploy/beget/www/$1 [L]
 
-# SPA fallback
 RewriteRule ^ deploy/beget/www/index.html [L]
