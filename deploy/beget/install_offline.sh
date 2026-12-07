@@ -6,11 +6,24 @@
 set -e
 cd "$(dirname "$0")/../.."
 ROOT="$(pwd)"
-PY="${HOME}/.local/bin/python3.11"
+PY="${PBS_PYTHON:-}"
+if [ -z "$PY" ]; then
+  if [ -x "${HOME}/.local/pbs-python/bin/python3.11" ]; then
+    PY="${HOME}/.local/pbs-python/bin/python3.11"
+  else
+    PY="${HOME}/.local/bin/python3.11"
+  fi
+fi
 WHEELS="$ROOT/deploy/beget/wheels"
 
 if [ ! -x "$PY" ]; then
-  echo "Нет $PY — сначала собери Python 3.11 в ~/.local"
+  echo "Нет Python: $PY"
+  echo "Сначала: bash deploy/beget/install_python_ssl.sh"
+  exit 1
+fi
+
+if ! "$PY" -c "import ssl" 2>/dev/null; then
+  echo "У $PY нет ssl (_ssl). Нужен install_python_ssl.sh, не самосборный ~/.local/bin/python3.11"
   exit 1
 fi
 
