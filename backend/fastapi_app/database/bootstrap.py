@@ -1,9 +1,14 @@
+import os
+
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
-from fastapi_app.database.database import Base, engine
+from fastapi_app.database.database import Base, engine, SessionLocal
 from fastapi_app.models import user, task, bank  # noqa: F401
 from fastapi_app.models import ranking  # noqa: F401
+from fastapi_app.models.user import User
+from fastapi_app.utils.security import get_password_hash
 
 
 def _sqlite_add_column_if_missing(conn, table: str, column: str, ddl: str) -> None:
@@ -19,7 +24,45 @@ def bootstrap_schema(db_engine: Engine = engine) -> None:
         return
     with db_engine.begin() as conn:
         _sqlite_add_column_if_missing(conn, "users", "achievement_points", "achievement_points INTEGER DEFAULT 0")
+        _sqlite_add_column_if_missing(conn, "users", "oauth_provider", "oauth_provider VARCHAR")
+        _sqlite_add_column_if_missing(conn, "users", "oauth_sub", "oauth_sub VARCHAR")
         _sqlite_add_column_if_missing(conn, "user_tasks", "difficulty", "difficulty VARCHAR DEFAULT 'easy'")
         _sqlite_add_column_if_missing(conn, "user_tasks", "outcome", "outcome VARCHAR")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "period", "period VARCHAR DEFAULT 'daily'")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "dispute_open", "dispute_open BOOLEAN DEFAULT 0")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "goal_value", "goal_value FLOAT")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "measure_unit", "measure_unit VARCHAR")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "actual_value", "actual_value FLOAT")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "is_recurring", "is_recurring BOOLEAN DEFAULT 0")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "series_id", "series_id VARCHAR")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "series_active", "series_active BOOLEAN DEFAULT 1")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "awaiting_consent", "awaiting_consent BOOLEAN DEFAULT 0")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "period_date", "period_date DATE")
+        _sqlite_add_column_if_missing(conn, "user_tasks", "remind_at", "remind_at VARCHAR")
         _sqlite_add_column_if_missing(conn, "task_templates", "fund_balance", "fund_balance INTEGER DEFAULT 0")
         _sqlite_add_column_if_missing(conn, "task_templates", "completion_count", "completion_count INTEGER DEFAULT 0")
+    _ensure_dev_admin_user()
+
+
+def _ensure_dev_admin_user() -> None:
+    """Local MVP: test account admin / admin (disable with DEV_BOOTSTRAP_ADMIN=0)."""
+    if os.getenv("DEV_BOOTSTRAP_ADMIN", "1").lower() in ("0", "false", "no"):
+        return
+    db: Session = SessionLocal()
+    try:
+        pw = get_password_hash("admin")
+        existing = db.query(User).filter(User.username == "admin").first()
+        if existing:
+            existing.hashed_password = pw
+            db.commit()
+            return
+        db.add(
+            User(
+                username="admin",
+                email="admin@mytaskbet.local",
+                hashed_password=pw,
+            )
+        )
+        db.commit()
+    finally:
+        db.close()

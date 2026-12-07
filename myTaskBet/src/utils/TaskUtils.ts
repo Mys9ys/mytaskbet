@@ -2,7 +2,8 @@ import {TaskCategory, CATEGORY_LIST, CATEGORY_META, getCategoryColor, getCategor
 import {UserTask} from '../services/TaskApi';
 import {difficultyDisplay} from '../constants/difficulty';
 
-export {TaskCategory, CATEGORY_LIST, getCategoryColor, getCategoryLabel};
+export type {TaskCategory};
+export {CATEGORY_LIST, getCategoryColor, getCategoryLabel};
 
 export type Task = UserTask;
 

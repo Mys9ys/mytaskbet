@@ -31,7 +31,7 @@ c, d = req("POST", "/auth/register", {"username": username, "email": f"{username
 print(f"    -> status={c} {'OK id='+str(d.get('id')) if c==201 else 'ERR: '+str(d)}")
 
 print(f"[2] Login")
-c, d = req("POST", "/auth/login", {"username": username, "password":"pass123"})
+c, d = req("POST", "/auth/login", {"login": username, "password":"pass123"})
 token = d.get("access_token") if c==200 else None
 print(f"    -> token={bool(token)}")
 

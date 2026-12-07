@@ -1,8 +1,8 @@
 # myTaskBet — Product & Technical Specification
 
 > Living document. Source: product interviews (2026).  
-> **MVP focus:** React Native Android → validate gameplay → Google Play.  
-> VK Mini Apps / Yandex — later, separate web clients on the same API.
+> **MVP focus:** web client (`web/`) on the same FastAPI → dogfood on any phone.  
+> **Next:** VK Mini App (same UI + ad-gated features). RN Android (`myTaskBet/`) frozen, not deleted.
 
 ---
 
@@ -28,21 +28,20 @@ Excel/Google Sheets prototype is **deprecated** — no import/export.
 
 | Layer | Choice | Notes |
 |-------|--------|--------|
-| Mobile | **React Native 0.73** (`myTaskBet/`) | Portrait phone only, single column, no desktop adaptive layout |
-| API | **FastAPI** + SQLite (`backend/`) | JWT auth; refactor to match this spec |
-| Play Store | Android build from `myTaskBet` | First release target |
-| VK | **Later** — React + VKUI mini app | Same REST API; [VK Mini Apps](https://dev.vk.com/mini-apps) is web, not RN |
-| Yandex | **Later** — product-dependent | Usually web/iframe, not shared RN binary |
+| Web | **Vite + React + TS** (`web/`) | Soft Split phone shell; primary dogfood surface |
+| API | **FastAPI** + SQLite/MySQL (`backend/`) | JWT auth; Beget shared via Passenger |
+| Domain | lolodomin (registering) | One origin for site + later VK callback |
+| VK Mini App | **Next** after site works | Same API; ads unlock extra features |
+| RN Android | `myTaskBet/` frozen | Soft Split already ported; Play later if needed |
 
-**Repo layout:** active app in `myTaskBet/`; root `package.json` is legacy — ignore for builds.
+**Repo layout:** active UI in `web/`; RN kept for reference; root `package.json` is legacy.
 
 **Implementation order (agreed):**
 
-1. Align backend with spec (economy, funds, no loser-bank)
-2. Wire RN to API: auth, day view, task cards, complete/fail, morning summary stub
-3. Run on device/emulator, iterate UX
-4. Google Play internal testing
-5. Social/events/book club — phased after core day loop works
+1. Web Soft Split on local API (auth, today, create, history, rank, profile/slots)
+2. Deploy site behind domain
+3. VK Mini App registration + ad-gated features
+4. RN / Play only if still needed
 
 ---
 

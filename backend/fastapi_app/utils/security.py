@@ -15,10 +15,12 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # OAuth2 scheme for token
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
-# JWT configuration
-SECRET_KEY = "mytaskbet_secret_key_change_in_production"
+# JWT configuration (override in production via env)
+import os
+
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "mytaskbet_secret_key_change_in_production")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))  # 7 days default for battle test
 
 
 def verify_password(plain_password, hashed_password):

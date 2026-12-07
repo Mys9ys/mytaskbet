@@ -1,21 +1,21 @@
 import * as React from 'react';
-import {View, Text, TextInput, Button, StyleSheet, Alert} from 'react-native';
+import {View, Text, TextInput, Button, StyleSheet, Alert, ScrollView} from 'react-native';
 import {useAuth} from '../context/AuthContext';
 
-function LoginScreen({navigation}: any) {
+/** Пока без VK/Google — только тестовый вход и опционально свой пароль */
+const DEV_LOGIN = 'admin';
+const DEV_PASSWORD = 'admin';
+
+function LoginScreen(_props: {navigation?: any}) {
   const {login} = useAuth();
-  const [username, setUsername] = React.useState('');
-  const [password, setPassword] = React.useState('');
+  const [loginId, setLoginId] = React.useState(DEV_LOGIN);
+  const [password, setPassword] = React.useState(DEV_PASSWORD);
   const [busy, setBusy] = React.useState(false);
 
-  const onLogin = async () => {
-    if (!username.trim() || !password) {
-      Alert.alert('Ошибка', 'Введите логин и пароль');
-      return;
-    }
+  const doLogin = async (id: string, pass: string) => {
     setBusy(true);
     try {
-      await login(username.trim(), password);
+      await login(id.trim(), pass);
     } catch (e: any) {
       Alert.alert('Вход', e?.response?.data?.detail ?? 'Не удалось войти');
     } finally {
@@ -23,15 +23,33 @@ function LoginScreen({navigation}: any) {
     }
   };
 
+  const onLogin = () => {
+    if (!loginId.trim() || !password) {
+      Alert.alert('Ошибка', 'Введите логин и пароль');
+      return;
+    }
+    doLogin(loginId, password);
+  };
+
+  const onDevLogin = () => doLogin(DEV_LOGIN, DEV_PASSWORD);
+
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>myTaskBet</Text>
+      <Text style={styles.hint}>Режим проектирования: тестовый аккаунт admin / admin</Text>
+      <Button
+        title={busy ? '...' : 'Войти как admin (тест)'}
+        onPress={onDevLogin}
+        disabled={busy}
+      />
+      <View style={styles.spacer} />
+      <Text style={styles.sub}>Свой логин (если уже регистрировали):</Text>
       <TextInput
         style={styles.input}
-        placeholder="Логин (латиница)"
+        placeholder="Логин или email"
         autoCapitalize="none"
-        value={username}
-        onChangeText={setUsername}
+        value={loginId}
+        onChangeText={setLoginId}
       />
       <TextInput
         style={styles.input}
@@ -41,15 +59,18 @@ function LoginScreen({navigation}: any) {
         onChangeText={setPassword}
       />
       <Button title={busy ? '...' : 'Войти'} onPress={onLogin} disabled={busy} />
-      <View style={styles.spacer} />
-      <Button title="Регистрация" onPress={() => navigation.navigate('Register')} />
-    </View>
+      <Text style={styles.note}>
+        Регистрация и вход через ВК/Google/Яндекс — позже, отдельной задачей.
+      </Text>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {flex: 1, padding: 24, justifyContent: 'center'},
-  title: {fontSize: 28, fontWeight: '700', textAlign: 'center', marginBottom: 24},
+  container: {flexGrow: 1, padding: 24, justifyContent: 'center'},
+  title: {fontSize: 28, fontWeight: '700', textAlign: 'center', marginBottom: 12},
+  hint: {textAlign: 'center', color: '#555', marginBottom: 16, lineHeight: 20},
+  sub: {fontSize: 13, color: '#666', marginBottom: 8},
   input: {
     borderWidth: 1,
     borderColor: '#ccc',
@@ -58,7 +79,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     backgroundColor: '#fff',
   },
-  spacer: {height: 16},
+  spacer: {height: 12},
+  note: {marginTop: 24, fontSize: 12, color: '#888', textAlign: 'center', lineHeight: 18},
 });
 
 export default LoginScreen;

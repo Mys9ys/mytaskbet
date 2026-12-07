@@ -32,7 +32,8 @@ class UserUpdate(BaseModel):
 
 
 class UserLogin(BaseModel):
-    username: str
+    """Email or legacy username + password."""
+    login: str
     password: str
 
 

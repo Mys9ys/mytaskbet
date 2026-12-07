@@ -30,7 +30,7 @@ class AuthService {
     return resp.data;
   }
 
-  async login(data: {username: string; password: string}): Promise<User> {
+  async login(data: {login: string; password: string}): Promise<User> {
     const resp = await api.post<AuthTokens>('/auth/login', data);
     const {access_token} = resp.data;
     await AsyncStorage.setItem(TOKEN_KEY, access_token);
@@ -64,8 +64,32 @@ class AuthService {
     return AsyncStorage.getItem(TOKEN_KEY);
   }
 
+  async loginWithAccessToken(accessToken: string): Promise<User> {
+    await AsyncStorage.setItem(TOKEN_KEY, accessToken);
+    const me = await this.fetchMe();
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(me));
+    return me;
+  }
+
   async logout(): Promise<void> {
     await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+  }
+
+  async getDailySlotOffer(): Promise<{
+    current_slots: number;
+    next_slots: number;
+    cost_achievement_points: number;
+    have_achievement_points: number;
+    can_afford: boolean;
+  }> {
+    const resp = await api.get('/auth/shop/daily-slot');
+    return resp.data;
+  }
+
+  async buyDailySlot(): Promise<User> {
+    const resp = await api.post<User>('/auth/shop/daily-slot');
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(resp.data));
+    return resp.data;
   }
 
   async isAuthenticated(): Promise<boolean> {

@@ -1,7 +1,7 @@
 import {TaskCategory} from '../types/categories';
 import {TaskPeriod} from './period';
 
-export type MeasurabilityUnit = 'pages' | 'minutes' | 'km';
+export type MeasurabilityUnit = 'pages' | 'minutes' | 'km' | 'pieces';
 
 export type MeasurabilityStep = {
   id: string;
@@ -35,6 +35,33 @@ export const MEASURABILITY: Record<TaskCategory, MeasurabilityProfile> = {
     dialTitle: 'Измеримость',
     defaultMin: 15,
     defaultMax: 90,
+    defaultValue: 30,
+  },
+  /** Focus blocks per project — default 20 min/day */
+  dev: {
+    unit: 'minutes',
+    defaultUnitLabel: 'мин.',
+    dialTitle: 'Измеримость',
+    defaultMin: 10,
+    defaultMax: 120,
+    defaultValue: 20,
+  },
+  /** Portions / pieces (орехи, финики, отказ — цель в шт.) */
+  diet: {
+    unit: 'pieces',
+    defaultUnitLabel: 'шт.',
+    dialTitle: 'Порция',
+    defaultMin: 1,
+    defaultMax: 20,
+    defaultValue: 3,
+  },
+  /** Study session length */
+  learning: {
+    unit: 'minutes',
+    defaultUnitLabel: 'мин.',
+    dialTitle: 'Длительность',
+    defaultMin: 15,
+    defaultMax: 120,
     defaultValue: 30,
   },
 };
@@ -100,8 +127,11 @@ export function formatMeasureDescription(
   _period: TaskPeriod,
 ): string {
   const u = unitLabel.trim() || getMeasurability(category).defaultUnitLabel;
-  if (category === 'reading') {
+  if (category === 'reading' || category === 'dev' || category === 'learning') {
     return `${value} ${u} в день`;
+  }
+  if (category === 'diet') {
+    return `${value} ${u}`;
   }
   return `${value} ${u} за период`;
 }

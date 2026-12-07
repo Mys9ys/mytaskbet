@@ -2,15 +2,15 @@ import * as React from 'react';
 import {ActivityIndicator, View} from 'react-native';
 import {NavigationContainer} from '@react-navigation/native';
 import {createStackNavigator} from '@react-navigation/stack';
-import HomeScreen from '../screens/HomeScreen';
+import MainTabNavigator from './MainTabNavigator';
 import TaskScreen from '../screens/TaskScreen';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import {useAuth} from '../context/AuthContext';
 
 export type RootStackParamList = {
-  Home: undefined;
-  Task: {taskId: string};
+  Main: undefined;
+  Task: {taskId: string; mode?: 'edit' | 'copy'};
   Login: undefined;
   Register: undefined;
 };
@@ -33,13 +33,25 @@ function RootNavigator() {
       <Stack.Navigator>
         {user ? (
           <>
-            <Stack.Screen name="Home" component={HomeScreen} options={{title: 'Сегодня'}} />
-            <Stack.Screen name="Task" component={TaskScreen} options={{title: 'Задача'}} />
+            <Stack.Screen
+              name="Main"
+              component={MainTabNavigator}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name="Task"
+              component={TaskScreen}
+              options={{headerShown: false}}
+            />
           </>
         ) : (
           <>
             <Stack.Screen name="Login" component={LoginScreen} options={{headerShown: false}} />
-            <Stack.Screen name="Register" component={RegisterScreen} options={{title: 'Регистрация'}} />
+            <Stack.Screen
+              name="Register"
+              component={RegisterScreen}
+              options={{title: 'Регистрация'}}
+            />
           </>
         )}
       </Stack.Navigator>

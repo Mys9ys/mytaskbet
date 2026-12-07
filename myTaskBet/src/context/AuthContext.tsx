@@ -4,7 +4,8 @@ import AuthService, {User} from '../services/AuthService';
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (login: string, password: string) => Promise<void>;
+  loginWithOAuthToken: (token: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -41,8 +42,13 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
     })();
   }, [refreshUser]);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const me = await AuthService.login({username, password});
+  const login = useCallback(async (loginId: string, password: string) => {
+    const me = await AuthService.login({login: loginId, password});
+    setUser(me);
+  }, []);
+
+  const loginWithOAuthToken = useCallback(async (token: string) => {
+    const me = await AuthService.loginWithAccessToken(token);
     setUser(me);
   }, []);
 
@@ -57,8 +63,8 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
   }, []);
 
   const value = useMemo(
-    () => ({user, loading, login, register, logout, refreshUser}),
-    [user, loading, login, register, logout, refreshUser],
+    () => ({user, loading, login, loginWithOAuthToken, register, logout, refreshUser}),
+    [user, loading, login, loginWithOAuthToken, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

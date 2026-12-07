@@ -1,6 +1,8 @@
 # Dependencies
 node_modules/
 backend/venv/
+tools/jdk17/
+.gradle-user-home/
 
 # Python
 __pycache__/
@@ -15,6 +17,11 @@ backend/taskbet.db
 *.log
 .env
 .env.*
+!.env.example
+!**/.env.example
+
+# Design drafts (local only)
+design/
 
 # OS / IDE
 .DS_Store

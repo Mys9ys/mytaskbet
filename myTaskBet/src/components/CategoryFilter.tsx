@@ -1,6 +1,11 @@
 import * as React from 'react';
 import {ScrollView, StyleSheet, TouchableOpacity, Text} from 'react-native';
-import {TaskCategory, CATEGORY_LIST, getCategoryLabel, getCategoryColor} from '../types/categories';
+import {
+  TaskCategory,
+  CATEGORY_LIST,
+  getCategoryColor,
+  categoryChipLabel,
+} from '../types/categories';
 
 type CategoryFilterProps = {
   selectedCategory: TaskCategory | 'all';
@@ -22,7 +27,7 @@ function CategoryFilter({selectedCategory, onCategorySelect}: CategoryFilterProp
           ]}
           onPress={() => onCategorySelect(category)}>
           <Text style={[styles.buttonText, selectedCategory === category && styles.selectedButtonText]}>
-            {category === 'all' ? 'Все' : getCategoryLabel(category)}
+            {category === 'all' ? 'Все' : categoryChipLabel(category)}
           </Text>
         </TouchableOpacity>
       ))}

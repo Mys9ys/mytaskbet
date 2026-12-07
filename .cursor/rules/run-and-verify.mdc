@@ -1,18 +1,19 @@
 ---
-description: Agent runs backend, tests, and mobile dev servers itself — do not ask the user to start them manually
+description: Agent runs servers, tests, and builds itself; user only for true blockers
 alwaysApply: true
 ---
 
 # Run & verify (myTaskBet)
 
-The user expects **you** to run servers, tests, and builds — not to paste instructions and wait.
+The user expects **you to do the work**, not to hand off runbooks. **Minimize human factor.**
 
 ## Default behavior
 
+- If **you can** start a server, run tests, connect adb, open docs, smoke the API, install npm deps, fix config — **do it**. Then **tell the user what you did** (URL, pass/fail). Do **not** ask them to run the same commands unless you hit a hard blocker.
+- If **you cannot** (LDPlayer off, Play signing, Beget panel, passwords/captcha, UAC-only installs) — ask for **one GUI action** (e.g. “keep LDPlayer open”), not PowerShell steps. User is not expected to run CLI.
 - After backend changes: **start or reuse** API and **smoke-test** (register/login, create task, complete/fail).
 - After mobile changes: **run Metro / build** when verification needs it; fix errors before reporting done.
-- Prefer **`docs/DEV.md`** and **`docs/SPEC.md`** for paths and conventions.
-- Only ask the user to run something when **blocked** (Play signing, device pairing, Beget panel, missing Android SDK).
+- Prefer **`docs/DEV.md`**, **`docs/START-SIMPLE.md`**, **`docs/SPEC.md`**.
 
 ## Before starting processes
 
@@ -28,30 +29,26 @@ cd d:\OSPanel\home\mytaskbet\backend
 .\venv\Scripts\python.exe main.py
 ```
 
-**API smoke (after bootstrap):**
+**API smoke:** `GET http://127.0.0.1:8000/health` or `backend/run_api_tests.ps1` / `TestClient` in venv.
 
-```powershell
-cd d:\OSPanel\home\mytaskbet\backend
-.\venv\Scripts\python.exe -c "from fastapi.testclient import TestClient; ..."
-```
-
-Or hit `GET http://127.0.0.1:8000/health` via shell.
-
-**Mobile:**
+**Mobile (when SDK + device exist):**
 
 ```powershell
 cd d:\OSPanel\home\mytaskbet\myTaskBet
 npm install   # if deps changed
 npm start     # Metro, background
-npm run android   # when emulator/device verification is required
+# LDPlayer adb (when emulator is on):
+D:\LDPlayer\LDPlayer9\adb.exe connect 127.0.0.1:5555
+D:\LDPlayer\LDPlayer9\adb.exe reverse tcp:8000 tcp:8000
+npm run android
 ```
 
-Emulator API base: `http://10.0.2.2:8000/api` (`myTaskBet/src/config.ts`).
+Dev API URL: `http://127.0.0.1:8000/api` in `myTaskBet/src/config.ts` (needs `adb reverse` on LDPlayer).
 
 ## Reporting
 
-- Say what you **started**, **URL/port**, and **test result** (pass/fail + one line).
-- If a command fails: **diagnose and retry** an alternative; do not stop after one error.
+- Lead with **what you started**, **URLs/ports**, **test result**.
+- User checklist only for **blockers you could not automate** — keep it short.
 
 ## Out of scope unless requested
 

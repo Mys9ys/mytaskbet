@@ -1,0 +1,10 @@
+PassengerEnabled On
+# Укажи путь к Python из venv сайта, например:
+# PassengerPython /home/u/user/mytaskbet.ru/venv/bin/python
+PassengerPython python3
+
+# SPA + API отдаёт Passenger (FastAPI). Статику assets тоже может отдать приложение.
+RewriteEngine On
+# Не трогаем существующие файлы в public_html (если nginx отдаёт их сам)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ - [L]

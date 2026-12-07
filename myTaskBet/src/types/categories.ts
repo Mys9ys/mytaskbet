@@ -1,5 +1,5 @@
 /** MVP categories — each can grow its own form extras later. */
-export const CATEGORY_LIST = ['reading', 'sports'] as const;
+export const CATEGORY_LIST = ['reading', 'sports', 'dev', 'diet', 'learning'] as const;
 
 export type TaskCategory = (typeof CATEGORY_LIST)[number];
 
@@ -26,6 +26,24 @@ export const CATEGORY_META: Record<TaskCategory, CategoryMeta> = {
     color: '#ea580c',
     soft: '#fff7ed',
     emoji: '🏃',
+  },
+  dev: {
+    label: 'Разработка',
+    color: '#2563eb',
+    soft: '#eff6ff',
+    emoji: '💻',
+  },
+  diet: {
+    label: 'Диета',
+    color: '#16a34a',
+    soft: '#f0fdf4',
+    emoji: '🥗',
+  },
+  learning: {
+    label: 'Обучение',
+    color: '#7c3aed',
+    soft: '#f5f3ff',
+    emoji: '🎓',
   },
 };
 

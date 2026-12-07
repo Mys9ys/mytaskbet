@@ -5,17 +5,13 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  Button,
   Alert,
   useWindowDimensions,
+  Image,
+  Switch,
 } from 'react-native';
 import {Difficulty, CreateTaskInput} from '../utils/TaskService';
-import {
-  CATEGORY_LIST,
-  categoryChipLabel,
-  getCategoryMeta,
-  TaskCategory,
-} from '../types/categories';
+import {TaskCategory} from '../types/categories';
 import {DIFFICULTY_OPTIONS, difficultyDisplay} from '../constants/difficulty';
 import {PERIOD_LIST, PERIOD_LABELS, TaskPeriod} from '../constants/period';
 import {
@@ -27,15 +23,17 @@ import {
 } from '../constants/measurability';
 import {
   DIFFICULTY_DIAL_COLOR,
-  FORM_NEUTRAL,
   measurabilitySegmentColor,
   PERIOD_DIAL_COLOR,
 } from '../constants/dialColors';
 import ArcSectorPicker, {ARC_CAPTION_H, ARC_TITLE_H} from './ArcSectorPicker';
 import MeasurabilityEditModal from './MeasurabilityEditModal';
+import SoftCatRail from './SoftCatRail';
+import {Icons} from '../assets/icons';
 
 type TaskFormProps = {
   onSubmit: (taskData: CreateTaskInput) => void;
+  softSplit?: boolean;
 };
 
 const PERIOD_ARC = PERIOD_LIST.map(p => ({
@@ -56,7 +54,7 @@ const DIAL_GAPS = 8;
 function useTripleDialSize(shellPad: number, railW: number) {
   const {width} = useWindowDimensions();
   const body = width - 16 * 2 - shellPad * 2 - railW - DIAL_GAPS * (DIAL_COUNT - 1);
-  return Math.min(112, Math.max(88, Math.floor(body / DIAL_COUNT)));
+  return Math.min(112, Math.max(78, Math.floor(body / DIAL_COUNT)));
 }
 
 function applyCategoryMeasureDefaults(c: TaskCategory) {
@@ -69,27 +67,25 @@ function applyCategoryMeasureDefaults(c: TaskCategory) {
   };
 }
 
-function TaskForm({onSubmit}: TaskFormProps) {
-  const dialSize = useTripleDialSize(14, 6);
-  const [category, setCategory] = React.useState<TaskCategory>('reading');
-  const [bookTitle, setBookTitle] = React.useState('');
-  const [sportTitle, setSportTitle] = React.useState('');
-
-  const initialM = applyCategoryMeasureDefaults('reading');
+function TaskForm({onSubmit, softSplit = true}: TaskFormProps) {
+  const dialSize = useTripleDialSize(10, softSplit ? 56 : 6);
+  const [category, setCategory] = React.useState<TaskCategory>('sports');
+  const [title, setTitle] = React.useState('');
+  const initialM = applyCategoryMeasureDefaults('sports');
   const [measureMin, setMeasureMin] = React.useState(initialM.min);
   const [measureMax, setMeasureMax] = React.useState(initialM.max);
   const [measureUnit, setMeasureUnit] = React.useState(initialM.unit);
   const [measureAmount, setMeasureAmount] = React.useState(initialM.value);
-
   const [difficulty, setDifficulty] = React.useState<Difficulty>('easy');
   const [period, setPeriod] = React.useState<TaskPeriod>('daily');
+  const [isRecurring, setIsRecurring] = React.useState(false);
+  const [remindAt, setRemindAt] = React.useState(''); // HH:MM optional
   const [measureEditOpen, setMeasureEditOpen] = React.useState(false);
   const [draftMin, setDraftMin] = React.useState(String(initialM.min));
   const [draftMax, setDraftMax] = React.useState(String(initialM.max));
   const [draftVal, setDraftVal] = React.useState(String(initialM.value));
   const [draftUnit, setDraftUnit] = React.useState(initialM.unit);
 
-  const meta = getCategoryMeta(category);
   const measureProfile = getMeasurability(category);
   const measureSteps = React.useMemo(
     () => buildMeasureSteps(measureMin, measureMax),
@@ -117,13 +113,23 @@ function TaskForm({onSubmit}: TaskFormProps) {
       setPeriod('daily');
       setDifficulty('medium');
     }
+    if (c === 'dev') {
+      setPeriod('daily');
+      setDifficulty('easy');
+    }
+    if (c === 'diet') {
+      setPeriod('daily');
+      setDifficulty('easy');
+    }
+    if (c === 'learning') {
+      setPeriod('daily');
+      setDifficulty('medium');
+    }
   };
 
   const onMeasureArcPress = (stepId: string) => {
     const step = measureSteps.find(s => s.id === stepId);
-    if (step) {
-      setMeasureAmount(step.value);
-    }
+    if (step) setMeasureAmount(step.value);
   };
 
   const openMeasureEdit = () => {
@@ -151,150 +157,149 @@ function TaskForm({onSubmit}: TaskFormProps) {
     setMeasureMin(lo);
     setMeasureMax(hi);
     setMeasureUnit(draftUnit.trim() || measureProfile.defaultUnitLabel);
-    setMeasureAmount(
-      clampMeasureValue(Number.isFinite(valN) ? valN : measureAmount, lo, hi),
-    );
+    setMeasureAmount(clampMeasureValue(Number.isFinite(valN) ? valN : measureAmount, lo, hi));
     setMeasureEditOpen(false);
   };
 
   const handleSubmit = () => {
-    const amount = clampMeasureValue(measureAmount, measureMin, measureMax);
-    const description = formatMeasureDescription(
-      amount,
-      measureUnit,
-      category,
-      period,
-    );
-
-    if (category === 'reading') {
-      if (!bookTitle.trim()) {
-        Alert.alert('Чтение', 'Укажи название книги');
-        return;
-      }
-      onSubmit({
-        title: bookTitle.trim(),
-        description,
-        category: 'reading',
-        difficulty,
-        period,
-      });
+    if (!title.trim()) {
+      Alert.alert('Задача', 'Укажи название');
       return;
     }
-    if (category === 'sports') {
-      if (!sportTitle.trim()) {
-        Alert.alert('Физкультура', 'Напиши, что будешь делать');
-        return;
-      }
-      onSubmit({
-        title: sportTitle.trim(),
-        description,
-        category: 'sports',
-        difficulty,
-        period,
-      });
+    const amount = clampMeasureValue(measureAmount, measureMin, measureMax);
+    const description = formatMeasureDescription(amount, measureUnit, category, period);
+    const time = remindAt.trim();
+    if (time && !/^\d{1,2}:\d{2}$/.test(time)) {
+      Alert.alert('Время', 'Формат напоминания: ЧЧ:ММ, например 10:30');
+      return;
     }
+    onSubmit({
+      title: title.trim(),
+      description,
+      category,
+      difficulty,
+      period,
+      goal_value: amount,
+      measure_unit: measureUnit,
+      is_recurring: isRecurring,
+      remind_at: time || undefined,
+    });
   };
 
-  const dialBlockH = ARC_TITLE_H + Math.round(dialSize * 0.54) + 8;
+  const dialBlockH = ARC_TITLE_H + Math.round(dialSize * 0.54) + ARC_CAPTION_H;
+
+  const dials = (
+    <View style={[styles.dialRow, {minHeight: dialBlockH}]}>
+      <View style={styles.dialCol}>
+        <ArcSectorPicker
+          title="Период"
+          options={PERIOD_ARC}
+          value={period}
+          onChange={setPeriod}
+          accent={PERIOD_DIAL_COLOR[period]}
+          colorForOption={id => PERIOD_DIAL_COLOR[id as TaskPeriod]}
+          fillMode="cumulative"
+          size={dialSize}
+        />
+      </View>
+      <View style={styles.dialCol}>
+        <ArcSectorPicker
+          title="Ставка"
+          options={DIFF_ARC}
+          value={difficulty}
+          onChange={setDifficulty}
+          accent={DIFFICULTY_DIAL_COLOR[difficulty]}
+          colorForOption={id => DIFFICULTY_DIAL_COLOR[id as Difficulty]}
+          fillMode="cumulative"
+          size={dialSize}
+        />
+      </View>
+      <View style={styles.dialCol}>
+        <ArcSectorPicker
+          title={measureProfile.dialTitle}
+          options={measureArc}
+          value={measureArcValue}
+          onChange={onMeasureArcPress}
+          accent={measurabilitySegmentColor(0)}
+          colorForOption={id => {
+            const idx = measureArc.findIndex(o => o.id === id);
+            return measurabilitySegmentColor(idx >= 0 ? idx : 0);
+          }}
+          fillMode="continuous"
+          continuousScale="percentOfMax"
+          colorForDecileIndex={i => measurabilitySegmentColor(Math.min(i, 4))}
+          continuousValue={measureAmount}
+          continuousMin={measureMin}
+          continuousMax={measureMax}
+          captionText={String(measureAmount)}
+          showCaptionEdit
+          onCaptionEditPress={openMeasureEdit}
+          size={dialSize}
+        />
+      </View>
+    </View>
+  );
+
+  const formBody = (
+    <View style={styles.body}>
+      <TextInput
+        style={styles.titleInput}
+        value={title}
+        onChangeText={setTitle}
+        placeholder={
+          category === 'diet'
+            ? 'Напр. 3 ореха + 3 финика'
+            : category === 'learning'
+              ? 'Напр. английский, курс, лекция…'
+              : 'Название задачи'
+        }
+        placeholderTextColor="#94a3b8"
+      />
+      <TextInput
+        style={styles.timeInput}
+        value={remindAt}
+        onChangeText={setRemindAt}
+        placeholder="Напоминание ЧЧ:ММ (необяз.)"
+        placeholderTextColor="#94a3b8"
+        keyboardType="numbers-and-punctuation"
+      />
+      <View style={styles.dialsCard}>{dials}</View>
+      <View style={styles.ctaRow}>
+        <View style={styles.repeatBox}>
+          <Text style={styles.repeatLabel}>Повтор каждый период</Text>
+          <Switch
+            value={isRecurring}
+            onValueChange={setIsRecurring}
+            trackColor={{false: '#cbd5e1', true: '#7dd3fc'}}
+            thumbColor={isRecurring ? '#0ea5e9' : '#fff'}
+          />
+        </View>
+        <TouchableOpacity
+          style={styles.checkBtn}
+          onPress={handleSubmit}
+          accessibilityLabel="Создать задачу">
+          <Image source={Icons.act.check} style={styles.checkImg} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Категория</Text>
-      <View style={styles.catRow}>
-        {CATEGORY_LIST.map(c => {
-          const m = getCategoryMeta(c);
-          const on = category === c;
-          return (
-            <TouchableOpacity
-              key={c}
-              style={[
-                styles.catChip,
-                on && {backgroundColor: m.soft, borderColor: m.color},
-              ]}
-              onPress={() => selectCategory(c)}>
-              <Text style={[styles.catChipText, on && {color: m.color}]}>
-                {categoryChipLabel(c)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <View style={styles.shell}>
-        <View style={[styles.rail, {backgroundColor: meta.color}]} />
-        <View style={styles.shellBody}>
-          <Text style={styles.shellEyebrow} numberOfLines={1}>
-            {meta.emoji} {meta.label}
-          </Text>
-
-          <Text style={styles.fieldLabel} numberOfLines={1}>
-            {category === 'reading' ? 'Название книги *' : 'Что сделать *'}
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={category === 'reading' ? bookTitle : sportTitle}
-            onChangeText={category === 'reading' ? setBookTitle : setSportTitle}
-            placeholder={
-              category === 'reading'
-                ? 'Например: Мастер и Маргарита'
-                : 'Пробежка, зарядка, зал…'
-            }
-            placeholderTextColor="#a8a29e"
+    <View style={softSplit ? styles.splitRoot : styles.container}>
+      {softSplit ? (
+        <View style={styles.splitRow}>
+          <SoftCatRail
+            selected={category}
+            hideAll
+            onSelect={c => {
+              if (c !== 'all') selectCategory(c);
+            }}
           />
-
-          <View style={[styles.dialRow, {minHeight: dialBlockH}]}>
-            <View style={styles.dialCol}>
-              <ArcSectorPicker
-                title="Период"
-                options={PERIOD_ARC}
-                value={period}
-                onChange={setPeriod}
-                accent={PERIOD_DIAL_COLOR[period]}
-                colorForOption={id => PERIOD_DIAL_COLOR[id as TaskPeriod]}
-                fillMode="cumulative"
-                size={dialSize}
-              />
-            </View>
-            <View style={styles.dialCol}>
-              <ArcSectorPicker
-                title="Сложность"
-                options={DIFF_ARC}
-                value={difficulty}
-                onChange={setDifficulty}
-                accent={DIFFICULTY_DIAL_COLOR[difficulty]}
-                colorForOption={id => DIFFICULTY_DIAL_COLOR[id as Difficulty]}
-                fillMode="cumulative"
-                size={dialSize}
-              />
-            </View>
-            <View style={styles.dialCol}>
-              <ArcSectorPicker
-                title={measureProfile.dialTitle}
-                options={measureArc}
-                value={measureArcValue}
-                onChange={onMeasureArcPress}
-                accent={measurabilitySegmentColor(0)}
-                colorForOption={id => {
-                  const idx = measureArc.findIndex(o => o.id === id);
-                  return measurabilitySegmentColor(idx >= 0 ? idx : 0);
-                }}
-                fillMode="continuous"
-                continuousScale="percentOfMax"
-                colorForDecileIndex={i =>
-                  measurabilitySegmentColor(Math.min(i, 4))
-                }
-                continuousValue={measureAmount}
-                continuousMin={measureMin}
-                continuousMax={measureMax}
-                captionText={String(measureAmount)}
-                showCaptionEdit
-                onCaptionEditPress={openMeasureEdit}
-                size={dialSize}
-              />
-            </View>
-          </View>
+          {formBody}
         </View>
-      </View>
+      ) : (
+        formBody
+      )}
 
       <MeasurabilityEditModal
         visible={measureEditOpen}
@@ -309,79 +314,77 @@ function TaskForm({onSubmit}: TaskFormProps) {
         onCancel={() => setMeasureEditOpen(false)}
         onSave={saveMeasureEdit}
       />
-
-      <View style={styles.submit}>
-        <Button
-          title="Создать"
-          color={FORM_NEUTRAL.primaryButton}
-          onPress={handleSubmit}
-        />
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {padding: 16, paddingBottom: 32},
-  label: {fontSize: 13, fontWeight: '700', marginBottom: 8, color: '#334155'},
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 6,
-    marginTop: 4,
-    color: '#44403c',
-    height: 18,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d6d3d1',
-    borderRadius: 8,
-    padding: 12,
-    backgroundColor: '#fff',
-    fontSize: 15,
-    minHeight: 46,
-  },
-  catRow: {flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12},
-  catChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-    marginRight: 8,
-    marginBottom: 4,
-    backgroundColor: '#fff',
-  },
-  catChipText: {color: '#334155', fontSize: 14, fontWeight: '600'},
-  shell: {
-    borderWidth: 1,
-    borderColor: FORM_NEUTRAL.shellBorder,
+  splitRoot: {flex: 1},
+  splitRow: {flex: 1, flexDirection: 'row', minHeight: 420},
+  body: {flex: 1, padding: 10, minWidth: 0},
+  titleInput: {
     borderRadius: 12,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    backgroundColor: FORM_NEUTRAL.shellBg,
-  },
-  rail: {width: 6},
-  shellBody: {flex: 1, padding: 12, paddingBottom: 14},
-  shellEyebrow: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
+    borderWidth: 1.5,
+    borderColor: '#93c5fd',
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    minHeight: 44,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0f172a',
     marginBottom: 8,
+  },
+  timeInput: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#0f172a',
+    marginBottom: 10,
+  },
+  dialsCard: {
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#d4deef',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    marginBottom: 10,
   },
   dialRow: {
     flexDirection: 'row',
-    marginTop: 12,
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: DIAL_GAPS,
   },
-  dialCol: {
+  dialCol: {flex: 1, alignItems: 'center'},
+  ctaRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  repeatBox: {
     flex: 1,
+    height: 40,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 10,
+    flexDirection: 'row',
     alignItems: 'center',
-    maxWidth: `${100 / DIAL_COUNT}%`,
+    gap: 8,
+    minWidth: 0,
   },
-  submit: {marginTop: 18},
+  repeatLabel: {flex: 1, fontSize: 11, fontWeight: '600', color: '#1e293b'},
+  checkBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  checkImg: {width: 40, height: 40, borderRadius: 12},
 });
 
 export default TaskForm;

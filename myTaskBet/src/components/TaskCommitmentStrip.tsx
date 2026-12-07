@@ -47,11 +47,11 @@ export default function TaskCommitmentStrip({
 
 const styles = StyleSheet.create({
   box: {
-    marginTop: 8,
-    padding: 10,
-    borderRadius: 10,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 12,
     borderWidth: 2,
-    backgroundColor: '#fafafa',
+    backgroundColor: '#fcfcfb',
   },
   heading: {
     fontSize: 11,
