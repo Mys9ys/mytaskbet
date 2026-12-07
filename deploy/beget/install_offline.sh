@@ -30,7 +30,12 @@ python -m ensurepip --upgrade || true
 python -m pip install --upgrade pip --no-index --find-links="$WHEELS" || true
 
 echo "== packages from wheels =="
-python -m pip install --no-index --find-links="$WHEELS" -r "$ROOT/requirements.txt"
+REQ="$ROOT/backend/requirements.txt"
+if [ ! -f "$REQ" ]; then
+  REQ="$ROOT/requirements.txt"
+fi
+cp -f "$REQ" "$ROOT/requirements.txt"
+python -m pip install --no-index --find-links="$WHEELS" -r "$REQ"
 
 echo "== check =="
 python -c "import fastapi, a2wsgi, pymysql; print('ok', fastapi.__version__)"
