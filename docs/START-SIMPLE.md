@@ -37,13 +37,15 @@ API ходит через Vite proxy `/api` → `:8000`.
 
 ## 3. Бой (Beget shared + MySQL)
 
-Домен **mytaskbet.ru**. Без VPS: Python Passenger + MySQL. Инструкция: `docs/BEGET.md`. VK ID: `docs/VK-OAUTH.md`.
+Домен **mytaskbet.ru**. Сборка **только у нас** → `deploy/beget/www` в git → на бою `git pull` + копирование в `public_html`. Инструкция: `docs/BEGET.md`.
 
-Миграция локальной SQLite → MySQL: `backend/scripts/migrate_sqlite_to_mysql.py`.
+```powershell
+.\scripts\build-web-for-beget.ps1
+```
 
 | Шаг | Что |
 |-----|-----|
-| Домен | DNS → обычный Beget, `web/dist` + FastAPI (Passenger) |
+| Домен | DNS → Beget, готовая статика из git + FastAPI (Passenger) |
 | VK Mini App | После сайта на домене |
 | Android RN | `myTaskBet/` заморожен; Play позже по желанию |
 

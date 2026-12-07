@@ -50,21 +50,25 @@ JWT_SECRET_KEY=длинная_случайная_строка
 DEV_BOOTSTRAP_ADMIN=0
 ```
 
-## 3. Сборка сайта
+## 3. Рабочий процесс (как договорились)
+
+**Собираем у нас → коммитим в git → на бою только pull.** На Beget `npm` / сборки нет (как уфегиум: залил готовое).
+
+На ПК после правок фронта:
 
 ```powershell
-cd d:\OSPanel\home\mytaskbet\web
-npm install
-npm run build
+cd d:\OSPanel\home\mytaskbet
+.\scripts\build-web-for-beget.ps1
+git add deploy/beget/www
+git commit -m "Update Beget www build"
+git push
 ```
 
-`web/dist/*` → на сервер в `public_html/`.
+Готовая статика в репо: **`deploy/beget/www/`** (копия `web/dist`).
 
-## 4. Файлы на Beget
+## 4. На Beget (без сборки)
 
-**Не клонируй репо внутрь `public_html` как единственный слой** — либо клон в `~/mytaskbet.ru/app`, либо поправь раскладку скриптом.
-
-Готовая статика лежит в репо: `deploy/beget/www/` (сборка `web/dist`).
+Документ-рут — `public_html`. Репо уже может лежать прямо там.
 
 ### Если уже сделал `git clone … .` внутри `public_html`
 
