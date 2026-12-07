@@ -1,6 +1,30 @@
-PassengerEnabled On
-# После создания venv замени на полный путь, например:
-# PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/venv/bin/python
-PassengerPython python3
+# Корень public_html → готовая сборка deploy/beget/www (без копирования).
+# API/Passenger не трогаем.
+
+DirectoryIndex index.html
 
 RewriteEngine On
+RewriteBase /
+
+# Служебное и API — как есть (Passenger / файлы в корне)
+RewriteRule ^api(/|$) - [L]
+RewriteRule ^health/?$ - [L]
+RewriteRule ^docs(/|$) - [L]
+RewriteRule ^redoc(/|$) - [L]
+RewriteRule ^openapi\.json$ - [L]
+RewriteRule ^passenger_wsgi\.py$ - [L]
+RewriteRule ^\.well-known/ - [L]
+
+# Уже внутри www — не зацикливать
+RewriteRule ^deploy/beget/www/ - [L]
+
+# Есть реальный файл в сборке — отдать его
+RewriteCond %{DOCUMENT_ROOT}/deploy/beget/www%{REQUEST_URI} -f
+RewriteRule ^(.*)$ deploy/beget/www/$1 [L]
+
+# Есть папка со слэшем — тоже из www
+RewriteCond %{DOCUMENT_ROOT}/deploy/beget/www%{REQUEST_URI} -d
+RewriteRule ^(.*)$ deploy/beget/www/$1 [L]
+
+# SPA fallback ( /login, /oauth/callback, … )
+RewriteRule ^ deploy/beget/www/index.html [L]

@@ -30,9 +30,15 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(SITE_ROOT, ".env"))
 
-# Статика: public_html → www → web/dist → рядом с index.html
+# Статика: deploy/beget/www (коммит сборки) → www → web/dist → .
 if not os.getenv("STATIC_DIR"):
-    for candidate in ("public_html", "www", "web/dist", "."):
+    for candidate in (
+        "deploy/beget/www",
+        "www",
+        "web/dist",
+        "public_html",
+        ".",
+    ):
         path = os.path.join(SITE_ROOT, candidate)
         if os.path.isfile(os.path.join(path, "index.html")):
             os.environ["STATIC_DIR"] = path

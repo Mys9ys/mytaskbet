@@ -78,18 +78,18 @@ git pull
 bash deploy/beget/fix_layout.sh
 ```
 
-Или вручную (репо уже в `public_html`, без папки `mytaskbet/`):
+Сборка лежит в `deploy/beget/www`. **Копировать в корень не нужно** — в корне кладём `.htaccess`, он отдаёт файлы из `www`:
 
 ```bash
 cd ~/mytaskbet.ru/public_html
-cp deploy/beget/passenger_wsgi.py .
+git pull
 cp deploy/beget/htaccess .htaccess
+cp deploy/beget/passenger_wsgi.py .
 cp -a backend/fastapi_app .
 cp backend/requirements.txt .
-cp -a deploy/beget/www/. .
 ```
 
-После этого в `public_html` должен быть `index.html` — 403 пропадёт.
+Проверка: в корне есть `.htaccess`, сайт открывается с `/` без 403.
 
 ### venv + Passenger
 
