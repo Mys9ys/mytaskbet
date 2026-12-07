@@ -60,33 +60,47 @@ npm run build
 
 `web/dist/*` → на сервер в `public_html/`.
 
-## 4. Файлы на Beget (корень сайта)
+## 4. Файлы на Beget
 
-Пример раскладки `~/mytaskbet.ru/`:
+**Не клонируй репо внутрь `public_html` как единственный слой** — либо клон в `~/mytaskbet.ru/app`, либо поправь раскладку скриптом.
 
-| Путь | Что |
-|------|-----|
-| `passenger_wsgi.py` | из `deploy/beget/passenger_wsgi.py` |
-| `.htaccess` | из `deploy/beget/htaccess` (поправь `PassengerPython` на venv) |
-| `.env` | секреты, MySQL, VK |
-| `fastapi_app/` | из `backend/fastapi_app/` |
-| `requirements.txt` | из `backend/` |
-| `public_html/` | содержимое `web/dist/` |
-| `venv/` | virtualenv на сервере |
+Готовая статика лежит в репо: `deploy/beget/www/` (сборка `web/dist`).
 
-По SSH (Docker-окружение Beget, см. [доку Beget по Python](https://beget.com/ru/kb/how-to/web-apps/python)):
+### Если уже сделал `git clone … .` внутри `public_html`
 
 ```bash
-cd ~/mytaskbet.ru
+cd ~/mytaskbet.ru/public_html
+git pull
+bash deploy/beget/fix_layout.sh
+```
+
+Или вручную (репо уже в `public_html`, без папки `mytaskbet/`):
+
+```bash
+cd ~/mytaskbet.ru/public_html
+cp deploy/beget/passenger_wsgi.py .
+cp deploy/beget/htaccess .htaccess
+cp -a backend/fastapi_app .
+cp backend/requirements.txt .
+cp -a deploy/beget/www/. .
+```
+
+После этого в `public_html` должен быть `index.html` — 403 пропадёт.
+
+### venv + Passenger
+
+```bash
+cd ~/mytaskbet.ru/public_html   # или ~/mytaskbet.ru после fix_layout
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-# в .htaccess: PassengerPython /home/.../mytaskbet.ru/venv/bin/python
+# в .htaccess укажи полный путь:
+# PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/public_html/venv/bin/python
 mkdir -p tmp
-touch tmp/restart.txt   # перезапуск Passenger
+touch tmp/restart.txt
 ```
 
-`STATIC_DIR` по умолчанию в `passenger_wsgi.py` = `public_html`.
+`.env` рядом с `passenger_wsgi.py` (см. выше).
 
 ## 5. DNS
 
