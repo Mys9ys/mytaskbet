@@ -91,17 +91,47 @@ cp backend/requirements.txt .
 
 Проверка: в корне есть `.htaccess`, сайт открывается с `/` без 403.
 
-### venv + Passenger
+### Python на Beget (важно)
+
+1. Обычный SSH **без** `(docker)` → `python3` нет. Вход: `ssh localhost -p222` (пароль ещё раз).
+2. Системный `python3` часто **3.6/3.7** → `fastapi>=0.95` не ставится. Нужен **≥ 3.9** (лучше 3.11 в `~/.local`).
+
+Проверка:
 
 ```bash
-cd ~/mytaskbet.ru/public_html   # или ~/mytaskbet.ru после fix_layout
-python3 -m venv venv
+python3 -V
+ls /usr/bin/python3*
+```
+
+Если только старый Python — собрать 3.11 (один раз, ~10–20 мин), внутри `(docker)`:
+
+```bash
+mkdir -p ~/.beget/tmp && cd ~/.beget/tmp
+wget https://www.python.org/ftp/python/3.11.9/Python-3.11.9.tgz
+tar xf Python-3.11.9.tgz && cd Python-3.11.9
+./configure --prefix=$HOME/.local --enable-optimizations
+make -j2 && make install
+~/.local/bin/python3.11 -V
+```
+
+Потом окружение сайта:
+
+```bash
+cd ~/mytaskbet.ru/public_html
+rm -rf venv
+~/.local/bin/python3.11 -m pip install --user virtualenv
+~/.local/bin/python3.11 -m virtualenv venv
 source venv/bin/activate
+pip install -U pip
 pip install -r requirements.txt
-# в .htaccess укажи полный путь:
-# PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/public_html/venv/bin/python
-mkdir -p tmp
-touch tmp/restart.txt
+which python
+mkdir -p tmp && touch tmp/restart.txt
+```
+
+В `.htaccess`:
+
+```apache
+PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/public_html/venv/bin/python
 ```
 
 `.env` рядом с `passenger_wsgi.py` (см. выше).
