@@ -1,10 +1,11 @@
-# FastAPI через Phusion Passenger + статика из deploy/beget/www
+# FastAPI через Passenger. Python = PBS со SSL (не venv/bin/python!).
 
 PassengerEnabled On
 PassengerAppRoot /home/m/mys9ys9ka/mytaskbet.ru/public_html
 PassengerAppType wsgi
 PassengerStartupFile passenger_wsgi.py
-PassengerPython /home/m/mys9ys9ka/mytaskbet.ru/public_html/venv/bin/python
+PassengerPython /home/m/mys9ys9ka/.local/pbs-python/bin/python3.11
+SetEnv PYTHONHOME /home/m/mys9ys9ka/.local/pbs-python
 PassengerFriendlyErrorPages On
 
 DirectoryIndex index.html
@@ -12,8 +13,7 @@ DirectoryIndex index.html
 RewriteEngine On
 RewriteBase /
 
-# Не отдавать исходники Python как статику через rewrite
-RewriteRule ^(venv|fastapi_app|backend|deploy/beget/wheels)/ - [F,L]
+RewriteRule ^(venv|fastapi_app|backend|deploy/beget/wheels|pylibs)/ - [F,L]
 
 RewriteRule ^api(/|$) - [L]
 RewriteRule ^health/?$ - [L]
