@@ -69,6 +69,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 12px;
   background: var(--white);
   border-bottom: 1px solid var(--line);
@@ -79,6 +80,15 @@ a {
   font-size: 18px;
   font-weight: 700;
   color: #1e293b;
+  min-width: 0;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-right: 2px;
 }
 
 .balance-pill {
@@ -88,6 +98,80 @@ a {
   font-size: 12px;
   font-weight: 700;
   color: #334155;
+  margin-right: 2px;
+}
+
+.share-qr-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.share-qr-btn img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+
+.share-qr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.share-qr-sheet {
+  width: min(320px, 100%);
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px 16px 14px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
+}
+
+.share-qr-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.share-qr-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.share-qr-big {
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.share-qr-url {
+  margin: 0 0 12px;
+  font-size: 11px;
+  color: #475569;
+  word-break: break-all;
+}
+
+.share-qr-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .tabs {
