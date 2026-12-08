@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
 """WSGI-вход для Beget Passenger (FastAPI через a2wsgi).
 
-PassengerPython должен указывать на PBS Python со SSL
-(~/.local/pbs-python/bin/python3.11), НЕ на venv/bin/python —
-иначе stdlib ищется в /install и падает encodings.
-Пакеты берём из venv/lib/python3.11/site-packages.
+PassengerPython = public_html/pbs-python/bin/python3.11 (не ~/.local — ACL).
+Пакеты — из venv/lib/python3.11/site-packages.
 """
 import os
 import sys
