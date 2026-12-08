@@ -72,18 +72,42 @@ def _client_return_url(stored: dict) -> str:
     return app_redirect_scheme()
 
 
-@router.get("/oauth/{provider}/callback")
-async def oauth_callback(
+def _parse_vk_payload(payload: str | None) -> dict:
+    """VK ID sometimes returns ?payload=<json> instead of flat query params."""
+    if not payload:
+        return {}
+    try:
+        data = json.loads(payload)
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        try:
+            from urllib.parse import unquote
+
+            data = json.loads(unquote(payload))
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+
+async def _oauth_callback_impl(
     provider: str,
-    code: str | None = Query(None),
-    state: str | None = Query(None),
-    device_id: str | None = Query(None),
-    error: str | None = Query(None),
-    db: Session = Depends(get_db),
+    *,
+    code: str | None,
+    state: str | None,
+    device_id: str | None,
+    error: str | None,
+    payload: str | None,
+    db: Session,
 ):
     provider = provider.lower()
-    # Default until state is parsed; real target comes from stored client.
     return_url = app_redirect_scheme()
+
+    packed = _parse_vk_payload(payload)
+    if packed:
+        code = code or packed.get("code")
+        state = state or packed.get("state")
+        device_id = device_id or packed.get("device_id")
+        error = error or packed.get("error")
 
     if error:
         return RedirectResponse(f"{return_url}?error={error}")
@@ -142,3 +166,45 @@ async def oauth_callback(
         expires_delta=timedelta(minutes=30),
     )
     return RedirectResponse(f"{return_url}?token={access_token}")
+
+
+@router.get("/vk/callback")
+async def oauth_vk_callback_short(
+    code: str | None = Query(None),
+    state: str | None = Query(None),
+    device_id: str | None = Query(None),
+    error: str | None = Query(None),
+    payload: str | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Trusted Redirect from VK app registration (without /oauth/ in path)."""
+    return await _oauth_callback_impl(
+        "vk",
+        code=code,
+        state=state,
+        device_id=device_id,
+        error=error,
+        payload=payload,
+        db=db,
+    )
+
+
+@router.get("/oauth/{provider}/callback")
+async def oauth_callback(
+    provider: str,
+    code: str | None = Query(None),
+    state: str | None = Query(None),
+    device_id: str | None = Query(None),
+    error: str | None = Query(None),
+    payload: str | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    return await _oauth_callback_impl(
+        provider,
+        code=code,
+        state=state,
+        device_id=device_id,
+        error=error,
+        payload=payload,
+        db=db,
+    )

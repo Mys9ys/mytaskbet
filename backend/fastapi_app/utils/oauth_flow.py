@@ -10,6 +10,10 @@ from fastapi_app.utils.oauth_settings import ProviderKeys, public_api_base
 
 
 def oauth_redirect_uri(provider: str) -> str:
+    # VK cabinet trusted URL (registered without "/oauth" segment):
+    #   https://mytaskbet.ru/api/auth/vk/callback
+    if provider == "vk":
+        return f"{public_api_base()}/api/auth/vk/callback"
     return f"{public_api_base()}/api/auth/oauth/{provider}/callback"
 
 

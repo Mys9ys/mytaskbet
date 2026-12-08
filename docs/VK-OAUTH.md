@@ -6,11 +6,11 @@
 
 1. https://id.vk.com/about/business/go → создать **Web-приложение**.
 2. Базовый домен: `mytaskbet.ru`.
-3. Trusted Redirect URL:
+3. Trusted Redirect URL (как в кабинете VK — **без** лишнего `/oauth`):
 
 ```text
-https://mytaskbet.ru/api/auth/oauth/vk/callback
-http://127.0.0.1:8000/api/auth/oauth/vk/callback
+https://mytaskbet.ru/api/auth/vk/callback
+http://127.0.0.1:8000/api/auth/vk/callback
 ```
 
 4. Скопируй **ID** и **Защищённый ключ**.
