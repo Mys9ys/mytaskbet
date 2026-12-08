@@ -18,29 +18,48 @@ def _sqlite_add_column_if_missing(conn, table: str, column: str, ddl: str) -> No
         conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
 
 
+def _mysql_add_column_if_missing(conn, table: str, column: str, ddl: str) -> None:
+    rows = conn.execute(
+        text(
+            "SELECT COUNT(*) AS c FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c"
+        ),
+        {"t": table, "c": column},
+    ).fetchone()
+    if rows and int(rows[0]) == 0:
+        conn.execute(text(f"ALTER TABLE `{table}` ADD COLUMN {ddl}"))
+
+
 def bootstrap_schema(db_engine: Engine = engine) -> None:
     Base.metadata.create_all(bind=db_engine)
-    if not str(db_engine.url).startswith("sqlite"):
-        return
+    url = str(db_engine.url)
     with db_engine.begin() as conn:
-        _sqlite_add_column_if_missing(conn, "users", "achievement_points", "achievement_points INTEGER DEFAULT 0")
-        _sqlite_add_column_if_missing(conn, "users", "oauth_provider", "oauth_provider VARCHAR")
-        _sqlite_add_column_if_missing(conn, "users", "oauth_sub", "oauth_sub VARCHAR")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "difficulty", "difficulty VARCHAR DEFAULT 'easy'")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "outcome", "outcome VARCHAR")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "period", "period VARCHAR DEFAULT 'daily'")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "dispute_open", "dispute_open BOOLEAN DEFAULT 0")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "goal_value", "goal_value FLOAT")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "measure_unit", "measure_unit VARCHAR")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "actual_value", "actual_value FLOAT")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "is_recurring", "is_recurring BOOLEAN DEFAULT 0")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "series_id", "series_id VARCHAR")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "series_active", "series_active BOOLEAN DEFAULT 1")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "awaiting_consent", "awaiting_consent BOOLEAN DEFAULT 0")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "period_date", "period_date DATE")
-        _sqlite_add_column_if_missing(conn, "user_tasks", "remind_at", "remind_at VARCHAR")
-        _sqlite_add_column_if_missing(conn, "task_templates", "fund_balance", "fund_balance INTEGER DEFAULT 0")
-        _sqlite_add_column_if_missing(conn, "task_templates", "completion_count", "completion_count INTEGER DEFAULT 0")
+        if url.startswith("sqlite"):
+            _sqlite_add_column_if_missing(conn, "users", "achievement_points", "achievement_points INTEGER DEFAULT 0")
+            _sqlite_add_column_if_missing(conn, "users", "oauth_provider", "oauth_provider VARCHAR")
+            _sqlite_add_column_if_missing(conn, "users", "oauth_sub", "oauth_sub VARCHAR")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "difficulty", "difficulty VARCHAR DEFAULT 'easy'")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "outcome", "outcome VARCHAR")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "period", "period VARCHAR DEFAULT 'daily'")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "dispute_open", "dispute_open BOOLEAN DEFAULT 0")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "goal_value", "goal_value FLOAT")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "measure_unit", "measure_unit VARCHAR")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "actual_value", "actual_value FLOAT")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "is_recurring", "is_recurring BOOLEAN DEFAULT 0")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "series_id", "series_id VARCHAR")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "series_active", "series_active BOOLEAN DEFAULT 1")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "awaiting_consent", "awaiting_consent BOOLEAN DEFAULT 0")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "period_date", "period_date DATE")
+            _sqlite_add_column_if_missing(conn, "user_tasks", "remind_at", "remind_at VARCHAR")
+            _sqlite_add_column_if_missing(conn, "task_templates", "fund_balance", "fund_balance INTEGER DEFAULT 0")
+            _sqlite_add_column_if_missing(conn, "task_templates", "completion_count", "completion_count INTEGER DEFAULT 0")
+        elif url.startswith("mysql"):
+            _mysql_add_column_if_missing(conn, "users", "achievement_points", "achievement_points INT DEFAULT 0")
+            _mysql_add_column_if_missing(conn, "users", "oauth_provider", "oauth_provider VARCHAR(32) NULL")
+            _mysql_add_column_if_missing(conn, "users", "oauth_sub", "oauth_sub VARCHAR(128) NULL")
+            _mysql_add_column_if_missing(conn, "user_tasks", "remind_at", "remind_at VARCHAR(16) NULL")
+            _mysql_add_column_if_missing(conn, "user_tasks", "period_date", "period_date DATE NULL")
+            _mysql_add_column_if_missing(conn, "user_tasks", "awaiting_consent", "awaiting_consent TINYINT(1) DEFAULT 0")
     _ensure_dev_admin_user()
 
 

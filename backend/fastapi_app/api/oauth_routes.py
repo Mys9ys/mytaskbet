@@ -149,16 +149,26 @@ async def _oauth_callback_impl(
             .first()
         )
         if not user:
-            email = profile["email"]
+            email = profile["email"] or f"{provider}_{sub}@oauth.mytaskbet.local"
+            if "@" not in str(email):
+                email = f"{provider}_{sub}@oauth.mytaskbet.local"
             if db.query(User).filter(User.email == email).first():
                 email = f"{provider}_{sub}@oauth.mytaskbet.local"
-            username = _ensure_unique_username(db, profile["username_hint"])
+            username = _ensure_unique_username(db, profile.get("username_hint") or f"{provider}{sub}")
+            try:
+                pw_hash = get_password_hash(token_urlsafe(24))
+            except Exception:
+                # bcrypt/passlib quirk on some hosts — oauth users never login by password
+                import hashlib
+
+                pw_hash = hashlib.sha256(token_urlsafe(24).encode()).hexdigest()
             user = User(
                 username=username,
-                email=email,
-                hashed_password=get_password_hash(token_urlsafe(32)),
+                email=str(email)[:255],
+                hashed_password=pw_hash,
                 oauth_provider=provider,
                 oauth_sub=sub,
+                profile_data={},
             )
             db.add(user)
             db.commit()
@@ -170,7 +180,9 @@ async def _oauth_callback_impl(
         )
     except Exception as exc:
         log.exception("oauth user upsert failed: %s", exc)
-        return fail(error="user_upsert_failed")
+        # short safe hint for debugging on battle host
+        hint = type(exc).__name__
+        return fail(error=f"user_upsert_failed:{hint}")
 
     return _safe_web_redirect(token=access_token)
 
