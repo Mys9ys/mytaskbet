@@ -107,23 +107,28 @@ async def exchange_code(
                 )
                 r.raise_for_status()
                 return r.json()
-            if not code_verifier or not device_id or not state:
-                raise ValueError("VK ID exchange requires code_verifier, device_id, state")
+            if not code_verifier or not device_id:
+                raise ValueError("VK ID exchange requires code_verifier and device_id")
+            # Docs: id.vk.ru/oauth2/auth without service_token; client_secret optional for confidential apps
+            data = {
+                "grant_type": "authorization_code",
+                "code_verifier": code_verifier,
+                "redirect_uri": redirect,
+                "code": code,
+                "client_id": keys.client_id,
+                "device_id": device_id,
+            }
+            if state:
+                data["state"] = state
+            if keys.client_secret:
+                data["client_secret"] = keys.client_secret
             r = await client.post(
                 "https://id.vk.ru/oauth2/auth",
-                data={
-                    "grant_type": "authorization_code",
-                    "code_verifier": code_verifier,
-                    "redirect_uri": redirect,
-                    "code": code,
-                    "client_id": keys.client_id,
-                    "device_id": device_id,
-                    "state": state,
-                    "service_token": keys.client_secret,
-                },
+                data=data,
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
-            r.raise_for_status()
+            if r.status_code >= 400:
+                raise RuntimeError(f"VK token exchange {r.status_code}: {r.text[:500]}")
             return r.json()
         if provider == "google":
             r = await client.post(

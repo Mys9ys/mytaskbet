@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import timedelta
 from secrets import token_urlsafe
 
@@ -10,17 +11,16 @@ from fastapi_app.database.database import get_db
 from fastapi_app.models.user import User
 from fastapi_app.utils.oauth_flow import build_authorize_url, exchange_code, fetch_profile
 from fastapi_app.utils.oauth_settings import (
-    app_redirect_scheme,
     get_provider_keys,
     list_configured_providers,
     web_redirect_url,
 )
+from fastapi_app.utils.oauth_state_store import pop_state, put_state
 from fastapi_app.utils.pkce import generate_pkce_pair
 from fastapi_app.utils.security import create_access_token, get_password_hash
 
 router = APIRouter()
-
-_oauth_states: dict[str, str] = {}
+log = logging.getLogger("oauth")
 
 
 def _ensure_unique_username(db: Session, base: str) -> str:
@@ -32,6 +32,14 @@ def _ensure_unique_username(db: Session, base: str) -> str:
         n += 1
         candidate = f"{base}{n}"[:32]
     return candidate
+
+
+def _safe_web_redirect(error: str | None = None, token: str | None = None) -> RedirectResponse:
+    """Always return browser users to the website, never mytaskbet:// on web host."""
+    base = web_redirect_url()
+    if token:
+        return RedirectResponse(f"{base}?token={token}")
+    return RedirectResponse(f"{base}?error={error or 'oauth_failed'}")
 
 
 @router.get("/oauth/providers")
@@ -61,19 +69,12 @@ def oauth_start(
         verifier, challenge = generate_pkce_pair()
         payload["code_verifier"] = verifier
         pkce_challenge = challenge
-    _oauth_states[state] = json.dumps(payload)
+    put_state(state, json.dumps(payload))
     url = build_authorize_url(provider, keys, state, pkce_challenge=pkce_challenge)
     return RedirectResponse(url)
 
 
-def _client_return_url(stored: dict) -> str:
-    if stored.get("client") == "web":
-        return web_redirect_url()
-    return app_redirect_scheme()
-
-
 def _parse_vk_payload(payload: str | None) -> dict:
-    """VK ID sometimes returns ?payload=<json> instead of flat query params."""
     if not payload:
         return {}
     try:
@@ -100,7 +101,8 @@ async def _oauth_callback_impl(
     db: Session,
 ):
     provider = provider.lower()
-    return_url = app_redirect_scheme()
+    # Web-first: errors go to site callback, not deep link
+    fail = _safe_web_redirect
 
     packed = _parse_vk_payload(payload)
     if packed:
@@ -110,21 +112,20 @@ async def _oauth_callback_impl(
         error = error or packed.get("error")
 
     if error:
-        return RedirectResponse(f"{return_url}?error={error}")
-    raw = _oauth_states.pop(state, None) if state else None
+        return fail(error=str(error))
+    raw = pop_state(state) if state else None
     if not code or not state or not raw:
-        return RedirectResponse(f"{return_url}?error=invalid_state")
+        return fail(error="invalid_state")
     try:
         stored = json.loads(raw)
     except json.JSONDecodeError:
-        return RedirectResponse(f"{return_url}?error=invalid_state")
-    return_url = _client_return_url(stored)
+        return fail(error="invalid_state")
     if stored.get("provider") != provider:
-        return RedirectResponse(f"{return_url}?error=invalid_state")
+        return fail(error="invalid_state")
 
     keys = get_provider_keys(provider)
     if not keys:
-        return RedirectResponse(f"{return_url}?error=provider_not_configured")
+        return fail(error="provider_not_configured")
 
     try:
         token_payload = await exchange_code(
@@ -136,36 +137,42 @@ async def _oauth_callback_impl(
             state=state,
         )
         profile = await fetch_profile(provider, token_payload)
-    except Exception:
-        return RedirectResponse(f"{return_url}?error=token_exchange_failed")
+    except Exception as exc:
+        log.exception("oauth token exchange failed: %s", exc)
+        return fail(error="token_exchange_failed")
 
-    sub = profile["sub"]
-    user = (
-        db.query(User)
-        .filter(User.oauth_provider == provider, User.oauth_sub == sub)
-        .first()
-    )
-    if not user:
-        email = profile["email"]
-        if db.query(User).filter(User.email == email).first():
-            email = f"{provider}_{sub}@oauth.mytaskbet.local"
-        username = _ensure_unique_username(db, profile["username_hint"])
-        user = User(
-            username=username,
-            email=email,
-            hashed_password=get_password_hash(token_urlsafe(32)),
-            oauth_provider=provider,
-            oauth_sub=sub,
+    try:
+        sub = str(profile["sub"])
+        user = (
+            db.query(User)
+            .filter(User.oauth_provider == provider, User.oauth_sub == sub)
+            .first()
         )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        if not user:
+            email = profile["email"]
+            if db.query(User).filter(User.email == email).first():
+                email = f"{provider}_{sub}@oauth.mytaskbet.local"
+            username = _ensure_unique_username(db, profile["username_hint"])
+            user = User(
+                username=username,
+                email=email,
+                hashed_password=get_password_hash(token_urlsafe(32)),
+                oauth_provider=provider,
+                oauth_sub=sub,
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
 
-    access_token = create_access_token(
-        data={"sub": user.username},
-        expires_delta=timedelta(minutes=30),
-    )
-    return RedirectResponse(f"{return_url}?token={access_token}")
+        access_token = create_access_token(
+            data={"sub": user.username},
+            expires_delta=timedelta(minutes=30),
+        )
+    except Exception as exc:
+        log.exception("oauth user upsert failed: %s", exc)
+        return fail(error="user_upsert_failed")
+
+    return _safe_web_redirect(token=access_token)
 
 
 @router.get("/vk/callback")
