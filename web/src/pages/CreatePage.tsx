@@ -49,9 +49,24 @@ export function CreatePage() {
       await refreshUser();
       setOk(true);
     } catch (ex: unknown) {
-      const detail = (ex as {response?: {data?: {detail?: string}}})?.response?.data
-        ?.detail;
-      setErr(detail ? String(detail) : 'Не удалось создать');
+      const ax = ex as {
+        response?: {status?: number; data?: {detail?: string | {msg?: string}[]}};
+      };
+      const raw = ax.response?.data?.detail;
+      const detail =
+        typeof raw === 'string'
+          ? raw
+          : Array.isArray(raw)
+            ? raw.map(x => x.msg || JSON.stringify(x)).join('; ')
+            : null;
+      const code = ax.response?.status;
+      setErr(
+        detail
+          ? String(detail)
+          : code
+            ? `Не удалось создать (${code})`
+            : 'Не удалось создать',
+      );
     } finally {
       setBusy(false);
     }

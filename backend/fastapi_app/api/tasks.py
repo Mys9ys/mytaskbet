@@ -389,9 +389,17 @@ def create_user_task(
         period_date=msk_date(),
         remind_at=remind_at,
     )
-    db.add(db_task)
-    db.commit()
-    db.refresh(db_task)
+    try:
+        db.add(db_task)
+        db.commit()
+        db.refresh(db_task)
+    except Exception as exc:
+        db.rollback()
+        # surface schema/driver errors instead of opaque 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"DB save failed: {type(exc).__name__}: {str(exc)[:240]}",
+        ) from exc
     return _task_response(db_task)
 
 
